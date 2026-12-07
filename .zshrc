@@ -140,16 +140,24 @@ alias -4='cd -4'
 
 alias tmp='cd /tmp'
 
-alias fzf='fzf --preview="cat {}"'
-alias fzfvim='vim $(fzf --preview="cat {}")'
+# FZF_COMMAND='/usr/bin/fzf --preview="cat {}"'
+# FZF_COMMAND=(/usr/bin/fzf --preview='cat {}')
+FZF_COMMAND=(
+  /usr/bin/fzf
+  --preview 'bat --color=always --style=numbers --paging=never -- {}'
+)
 
-alias ff='fzf'
-alias fcat='fzf -m --print0 | xargs -0 -r sh -c '\''for f; do printf "cat %s\n\n" "$f"; cat -- "$f"; done < /dev/tty'\'' sh'
-alias fbat='fzf -m --print0 | xargs -0 -r sh -c '\''for f; do printf "bat %s\n\n" "$f"; bat -- "$f"; done < /dev/tty'\'' sh'
-alias fvim='fzf -m --print0 | xargs -0 -r sh -c '\''vim -- "$@" < /dev/tty'\'' sh'
-alias fnvim='fzf -m --print0 | xargs -0 -r sh -c '\''nvim -- "$@" < /dev/tty'\'' sh'
-alias fcd='fzf -m --print0 --walker=dir | xargs -0 -r sh -c '\''cd -- "$@" < /dev/tty'\'' sh'
 
+alias ff='"${FZF_COMMAND[@]}"'
+alias fzf='fzs'  # fzs = fzf with initial Search
+
+
+# alias fvim='"${FZF_COMMAND[@]}" -m --print0 | xargs -0 -r sh -c '\''vim -- "$@" < /dev/tty'\'' sh'
+# alias fnvim='"${FZF_COMMAND[@]}" -m --print0 | xargs -0 -r sh -c '\''nvim -- "$@" < /dev/tty'\'' sh'
+
+alias fvim='fuzzy_vim'
+alias fnvim='fuzzy_nvim'
+alias fcd='fuzzy_cd'
 
 alias g1='cd $(~/bin/g 1)'
 alias g2='cd $(~/bin/g 2)'
@@ -187,6 +195,26 @@ alias sizeof='du -sh'
 
 
 # ------------ [ functions ] -------------
+
+fuzzy_vim()  { "${FZF_COMMAND[@]}" -m --print0 --query="$*" | xargs -0 -r sh -c  'vim -- "$@" < /dev/tty' sh }
+fuzzy_nvim() { "${FZF_COMMAND[@]}" -m --print0 --query="$*" | xargs -0 -r sh -c 'nvim -- "$@" < /dev/tty' sh }
+
+fuzzy_cd() {
+  local dir
+  dir=$("${FZF_COMMAND[@]}" --walker=dir)
+  [[ -n $dir ]] && builtin cd -- "$dir"
+}
+
+
+# fuzzy finder with initial Search
+fzs() {
+  if (( $# )); then
+    "${FZF_COMMAND[@]}" --query="$*"
+  else
+    "${FZF_COMMAND[@]}"
+  fi
+}
+
 
 copy_path() {
 	printf '%s' "$(realpath -- "$1")" | wl-copy
@@ -276,8 +304,8 @@ zstyle ':completion:*' list-colors $LS_COLORS
 
 
 # Set up fzf key bindings and fuzzy completion
-eval "$(fzf --zsh)"
-
+# eval "$(fzf --zsh)"
+eval "$(/usr/bin/fzf --zsh)"
 
 # 7 Amazing CLI Tools You Need To Try
 # https://www.youtube.com/watch?v=mmqDYw9C30I

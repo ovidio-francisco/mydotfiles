@@ -6,6 +6,25 @@ import subprocess
 
 from ranger.api.commands import Command
 
+from functools import partial
+from ranger.api.commands import Command
+
+class trash_confirm(Command):
+    def execute(self):
+        files = self.fm.thistab.get_selection()
+        names = [f.relative_path for f in files]
+
+        self.fm.ui.console.ask(
+            "Move to trash: {}? (Y/n)".format(", ".join(names)),
+            partial(self._confirm, files),
+            ("y", "n", "Y", "N"),
+        )
+
+    def _confirm(self, files, answer):
+        if answer.lower() == "y":
+            self.fm.execute_file(files, label="trash")
+
+
 
 class set_wallpaper(Command):
     def execute(self):
